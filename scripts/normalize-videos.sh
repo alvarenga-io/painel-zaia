@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Normaliza vídeos do Flow para 1080x1920, H.264 baseline-friendly p/ Raspberry Pi 3B.
-# Uso:            ./scripts/normalize-videos.sh
-# Plano B (Pi):   RES=720x1280 ./scripts/normalize-videos.sh
+# Normaliza vídeos do Flow para 1080x1920 nativo (H.264 30 fps) para o quiosque.
+# Uso: ./scripts/normalize-videos.sh
 set -euo pipefail
 
 RES="${RES:-1080x1920}"; W="${RES%x*}"; H="${RES#*x}"
