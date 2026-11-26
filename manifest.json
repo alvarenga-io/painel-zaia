@@ -1,0 +1,34 @@
+{
+  "version": 2,
+  "videos": {
+    "idle":     { "src": "assets/video/idle.mp4",     "loop": true,  "audio": false },
+    "cheering": { "src": "assets/video/cheering.mp4", "loop": false, "audio": true, "durationMs": 5000 }
+  },
+  "products": [
+    { "id": "a", "name": "Caneta", "icon": "assets/icons/brinde-a.svg", "color": "#e63946", "stock": 20 },
+    { "id": "b", "name": "Boné", "icon": "assets/icons/brinde-b.svg", "color": "#2a9d8f", "stock": 20 },
+    { "id": "c", "name": "Guarda-chuva", "icon": "assets/icons/brinde-c.svg", "color": "#f4a261", "stock": 20 }
+  ],
+  "board": { "cells": 6, "columns": 2, "rows": 3 },
+  "timing": {
+    "shuffleMs": 5000,
+    "blinkIntervalMs": 180,
+    "crossfadeMs": 400,
+    "pickTimeoutMs": 45000,
+    "revealResetMs": 15000,
+    "preloadTimeoutMs": 8000
+  },
+  "texts": {
+    "title": "Escolha uma casa",
+    "idle": "Pressione Embaralhar para começar.",
+    "shuffling": "As casas estão piscando. Boa sorte!",
+    "pick": "Agora toque em uma casa para revelar seu brinde.",
+    "won": "Você ganhou: {name}!",
+    "soldOut": "Brindes esgotados. Obrigado por participar!",
+    "btnIdle": "Embaralhar",
+    "btnShuffling": "Girando...",
+    "btnPick": "Escolha uma casa",
+    "btnNew": "Novo sorteio"
+  }
+}
+

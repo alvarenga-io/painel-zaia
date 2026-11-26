@@ -1,0 +1,107 @@
+/* ===== Base / touch ===== */
+:root { --fade: 400ms; }
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body {
+  width: 100%; height: 100%; overflow: hidden; background: #000; color: #fff;
+  font-family: system-ui, "Segoe UI", Roboto, sans-serif;
+  touch-action: manipulation;         /* sem zoom por duplo toque/pinça */
+  overscroll-behavior: none;
+  user-select: none; -webkit-user-select: none;
+  cursor: none;
+}
+button { font: inherit; color: inherit; border: 0; background: none; touch-action: manipulation; }
+
+/* ===== Palco 1080x1920 ===== */
+#stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #000; }
+
+.vid { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#v-idle  { z-index: 0; }                                   /* sempre opaco: nunca há preto */
+#v-cheer { z-index: 1; opacity: 0; transition: opacity var(--fade) linear; }
+#v-cheer.on { opacity: 1; }
+
+/* ===== Painel direito (sem backdrop-filter) ===== */
+#panel {
+  position: absolute; z-index: 2;
+  right: 40px; top: 50%; transform: translateY(-50%);
+  width: 500px; padding: 28px 24px 24px;
+  background: rgba(12, 16, 44, .84);                       /* cor sólida translúcida: barato na GPU */
+  border: 2px solid rgba(255, 255, 255, .18);
+  border-radius: 32px;
+  display: flex; flex-direction: column; gap: 22px;
+}
+#title  { font-size: 44px; line-height: 1.1; text-align: center; font-weight: 800; }
+#status { font-size: 32px; line-height: 1.25; text-align: center; min-height: 80px;
+          display: flex; align-items: center; justify-content: center; }
+
+#btn {
+  height: 128px; border-radius: 24px;
+  font-size: 40px; font-weight: 800; letter-spacing: .5px;
+  background: #ffcc33; color: #1a1a1a;
+  transition: transform .12s ease, opacity .2s ease;
+}
+#btn:active:not(:disabled) { transform: scale(.97); }
+#btn:disabled { opacity: .45; }
+
+/* ===== Grid 2 colunas x 3 linhas ===== */
+#grid {
+  display: grid;
+  grid-template-columns: repeat(2, 216px);
+  grid-template-rows: repeat(3, 216px);
+  gap: 20px;
+  justify-content: center;
+}
+.cell {
+  position: relative; width: 216px; height: 216px;
+  perspective: 900px;
+  pointer-events: none;                                    /* travada por padrão */
+  transition: opacity .4s ease;
+}
+#grid.pickable .cell { pointer-events: auto; }
+
+.card {
+  position: absolute; inset: 0; display: block;
+  transform-style: preserve-3d;
+  transition: transform 700ms cubic-bezier(.2, .7, .2, 1);
+}
+.cell.revealed .card { transform: rotateY(180deg); will-change: transform; }
+
+.face {
+  position: absolute; inset: 0; border-radius: 24px;
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.front { background: linear-gradient(145deg, #3b4cca, #1f2a80); border: 3px solid rgba(255, 255, 255, .35); }
+.front b { font-size: 84px; font-weight: 900; letter-spacing: 2px; }
+
+.back { transform: rotateY(180deg); background: var(--prize, #888); border: 4px solid #fff; gap: 8px; }
+.back img { width: 110px; height: 110px; object-fit: contain; pointer-events: none; }
+.back em { font-style: normal; font-size: 28px; font-weight: 800; text-align: center; padding: 0 8px; text-shadow: 0 2px 4px rgba(0, 0, 0, .4); }
+
+/* Piscar: só opacity (overlay branco). Sem box-shadow/filter animado. */
+.cell::after {
+  content: ""; position: absolute; inset: 0; z-index: 2;
+  border-radius: 24px; pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 245, 160, .95), rgba(255, 204, 51, .75));
+  opacity: 0; transition: opacity 90ms linear;
+}
+.cell.lit::after { opacity: 1; }
+
+/* Destaque sutil quando tocável (opacity-only) */
+#grid.pickable .cell::after { animation: hint 1.6s ease-in-out infinite; }
+#grid.pickable .cell:nth-child(2n)::after { animation-delay: .4s; }
+#grid.pickable .cell:nth-child(3n)::after { animation-delay: .8s; }
+@keyframes hint { 0%, 100% { opacity: 0; } 50% { opacity: .28; } }
+.cell.lit::after { animation: none !important; }
+
+.cell.revealed::after { display: none; }
+.cell.dim { opacity: .3; }
+
+/* ===== Esgotado: tela neutra ===== */
+#end {
+  display: none; position: absolute; inset: 0; z-index: 3;
+  background: #10142e; align-items: center; justify-content: center; text-align: center; padding: 120px;
+}
+#end p { font-size: 64px; font-weight: 800; line-height: 1.2; }
+body[data-state="OUT_OF_STOCK_ALERT"] #end { display: flex; }
+body[data-state="OUT_OF_STOCK_ALERT"] #panel { display: none; }
+

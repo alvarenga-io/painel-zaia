@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1080, height=1920, user-scalable=no">
+  <title>Quiosque</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-state="IDLE">
+  <main id="stage">
+    <video id="v-idle"  class="vid" muted loop playsinline preload="auto"></video>
+    <video id="v-cheer" class="vid" playsinline preload="auto"></video>
+
+    <section id="panel" aria-live="polite">
+      <h1 id="title"></h1>
+      <div id="grid"></div>
+      <p id="status"></p>
+      <button id="btn" type="button" disabled></button>
+    </section>
+
+    <section id="end"><p id="end-msg"></p></section>
+  </main>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
+
