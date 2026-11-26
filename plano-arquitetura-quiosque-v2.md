@@ -1,6 +1,6 @@
 # Plano de Arquitetura e Contrato Técnico — Quiosque Interativo v2.0
 
-> **Alvo:** TV vertical touch 1080×1920 (9:16) · Raspberry Pi 3B (1 GB RAM) · Chrome `--kiosk`
+> **Alvo:** TV vertical touch 1080×1920 (9:16) · Lenovo ThinkCentre (Windows 10/11) · Chrome `--kiosk`
 > **Stack:** Vanilla JS (ES Modules) + HTML5 + CSS3 · sem frameworks, sem bundler · servidor local `http://localhost:8080`
 
 ---
@@ -13,19 +13,19 @@ O briefing tinha números conflitantes. Estas são as decisões **finais** — t
 |---|---|---|
 | Quantidade de casas | "24 casas" × "6 casas" | **6 casas** (`01`–`06`). Onde se lia "24", leia 6. |
 | Grid | "4×3" × "2×3" | **2 colunas × 3 linhas**. Cabe na faixa direita (~500 px) com casas de ~216 px (alvo de toque confortável). |
-| `Blob` em memória | Reavaliar para o Pi 3B | **Não usar Blob.** Dois `<video>` fixos no DOM, `preload="auto"`, servidos por HTTP local. Ver §0.1. |
+| `Blob` em memória | Reavaliar carga de vídeo | **Não usar Blob.** Dois `<video>` fixos no DOM, `preload="auto"`, servidos por HTTP local. Ver §0.1. |
 | Duração do cheering | "4–6 s" × "ex.: 6 s" | **5 s** fixos (`timing.shuffleMs = 5000`). O vídeo é aparado em exatamente 5,0 s no FFmpeg. |
 | "Sorteio" | Prêmio escondido × sorteio no toque | Prêmio sorteado **no toque** via `stock.draw()` (ponderado pelo estoque restante). Rodadas 100% independentes. |
 
 ### 0.1 Por que sem Blob
-- Blob = arquivo inteiro na RAM do renderer. Com orçamento de ≤ 8 MB (idle) + ≤ 6 MB (cheering) caberia, mas o ganho é nulo: o Chrome já faz cache e `preload="auto"` + `localhost` tem latência desprezível.
-- Blob + `URL.createObjectURL` ainda dificulta *seek* e dá risco de duplicar memória no decode. Com 1 GB, Chromium + 2 decoders + GPU já ocupam a maior parte.
-- **Regra:** nunca ter mais de **um** vídeo decodificando em regime. Detalhe na §4 (`VideoStage`).
+- Blob = arquivo inteiro na RAM do renderer. Mesmo cabendo em memória no ThinkCentre, o ganho é nulo: o Chrome já faz cache de stream e `preload="auto"` + `localhost` tem latência desprezível.
+- Blob + `URL.createObjectURL` ainda dificulta *seek* e duplica buffers de mídia no decode.
+- **Regra:** manter no máximo **um** vídeo decodificando em regime. Detalhe na §4 (`VideoStage`).
 
-### 0.2 Riscos do Pi 3B (mitigações embutidas no contrato)
-1. **Decoder H.264 por hardware é único.** Dois vídeos 1080p simultâneos podem engasgar → o `idle` é **pausado** assim que o `cheering` está 100% opaco; só os ~400 ms de crossfade têm 2 decodes.
-2. **`http.server` do Python não suporta `Range`** → seek/loop quebram no Chrome. Usar `http-server` (npm) ou equivalente com Range.
-3. **Plano B de resolução:** se houver engasgo, regenerar vídeos em 720×1280 (`RES=720x1280 ./normalize-videos.sh`); o CSS `object-fit: cover` escala sozinho. Nenhuma mudança de código.
+### 0.2 Guardas de execução (mitigações embutidas no contrato)
+1. **Crossfade limpo sem decode simultâneo em regime:** o `idle` é **pausado** assim que o `cheering` está 100% opaco; só os ~400 ms de crossfade têm 2 decodes.
+2. **`http.server` do Python não suporta `Range`** → seek/loop quebram no Chrome. Usar `http-server` (npm) global com suporte a `Range`.
+3. **Resolução nativa `1080×1920`:** vídeos gerados e executados em `1080×1920` nativo (sem fallback 720p).
 4. **Sem `backdrop-filter`**, sem `box-shadow`/`filter` animados. Só `transform` e `opacity`.
 
 ---
@@ -48,8 +48,12 @@ painel-zaia/
 │  ├─ video/idle.mp4  cheering.mp4
 │  ├─ icons/brinde-a.svg brinde-b.svg brinde-c.svg
 │  └─ source/               # (fora do deploy) frame-ancora-A.png + brutos do Flow
+├─ docs/
+│  └─ deploy-windows.md     # passo a passo de configuração no ThinkCentre (Windows)
 ├─ scripts/
 │  ├─ normalize-videos.sh
+│  ├─ serve.bat             # servidor local Windows (http-server global)
+│  ├─ start-kiosk.bat       # abre Chrome/Edge em --kiosk no Windows
 │  ├─ serve.sh
 │  └─ start-kiosk.sh
 └─ plano-arquitetura-quiosque-v2.md
@@ -695,13 +699,12 @@ text, captions, other people.
 
 ### 8.5 `scripts/normalize-videos.sh`
 
-Entrada: `assets/source/idle.raw.mp4` e `cheering.raw.mp4`. Saída: `assets/video/`.
+Entrada: `assets/source/idle.raw.mp4` e `cheering.raw.mp4`. Saída: `assets/video/` em **1080×1920 nativo**.
 
 ```bash
 #!/usr/bin/env bash
-# Normaliza vídeos do Flow para 1080x1920, H.264 baseline-friendly p/ Raspberry Pi 3B.
-# Uso:            ./scripts/normalize-videos.sh
-# Plano B (Pi):   RES=720x1280 ./scripts/normalize-videos.sh
+# Normaliza vídeos do Flow para 1080x1920 nativo (H.264 30 fps) para o quiosque.
+# Uso: ./scripts/normalize-videos.sh
 set -euo pipefail
 
 RES="${RES:-1080x1920}"; W="${RES%x*}"; H="${RES#*x}"
@@ -738,16 +741,42 @@ Se `cheering.raw` for **mais curto que 5 s**, o `-t 5` não alonga o vídeo: ger
 
 ## 9. Infraestrutura de execução
 
-### `scripts/serve.sh`
+### 9.1 Windows — Lenovo ThinkCentre (alvo principal)
+
+Guia completo de rotação, autostart e energia em `docs/deploy-windows.md`. Pré-requisito único: `npm install -g http-server` (para rodar 100% offline).
+
+#### `scripts/serve.bat`
+```bat
+@echo off
+setlocal
+REM Precisa de suporte a HTTP Range (python -m http.server NAO serve).
+cd /d "%~dp0.."
+
+where http-server >nul 2>&1
+if errorlevel 1 (
+  echo [ERRO] http-server global nao encontrado. Instale com: npm install -g http-server
+  exit /b 1
+)
+
+REM Inicia o servidor minimizado em segundo plano para nao bloquear o chamador
+start "Quiosque HTTP Server" /min cmd /c "http-server . -p 8080 -a 127.0.0.1 -c-1 --silent"
+exit /b 0
+```
+
+#### `scripts/start-kiosk.bat`
+Aguarda `http://localhost:8080/manifest.json` responder via `curl.exe`, detecta Google Chrome (com fallback para Microsoft Edge) e abre em `--kiosk` com perfil dedicado (`--user-data-dir="%LOCALAPPDATA%\QuiosqueChromeProfile"`), garantindo isolamento caso outro Chrome esteja aberto, além das flags `--autoplay-policy=no-user-gesture-required`, `--force-device-scale-factor=1`, `--disable-pinch`, `--overscroll-history-navigation=0`, `--noerrdialogs` e `--disable-infobars`.
+
+### 9.2 Linux / POSIX (scripts legados preservados)
+
+#### `scripts/serve.sh`
 ```bash
 #!/usr/bin/env bash
 # Precisa de suporte a HTTP Range (python -m http.server NÃO serve).
 cd "$(dirname "$0")/.."
 exec npx --yes http-server . -p 8080 -a 127.0.0.1 -c-1 --silent
 ```
-(Alternativa: instalar `http-server` globalmente para não depender de rede no boot.)
 
-### `scripts/start-kiosk.sh`
+#### `scripts/start-kiosk.sh`
 ```bash
 #!/usr/bin/env bash
 # Espera o servidor subir e abre o Chromium em kiosk.
@@ -761,7 +790,7 @@ exec chromium-browser \
   --check-for-update-interval=31536000 \
   http://localhost:8080
 ```
-(Em máquinas não-Pi: `google-chrome` no lugar de `chromium-browser`.) Cursor oculto via CSS; rotação da tela (portrait) configurada no SO.
+Cursor oculto via CSS; rotação da tela (portrait `1080×1920`) configurada no SO.
 
 ---
 
@@ -813,16 +842,16 @@ eu gero no Flow e coloco em assets/source/. Ao receber os arquivos, rode o scrip
 ```
 **Aceite:** `idle.mp4` ≤ 8 MB sem áudio; `cheering.mp4` ≤ 6 MB com áudio, 5,0 s; primeiro/último frame de ambos ≈ Âncora A; avatar sempre na faixa esquerda.
 
-### Fase 5 — Performance e kiosk no Raspberry Pi 3B
+### Fase 5 — Deploy e Kiosk no Lenovo ThinkCentre (Windows)
 **Prompt:**
 ```
-Prepare o deploy no Raspberry Pi 3B: instalar http-server global, serviço (systemd ou autostart) que roda
-scripts/serve.sh e scripts/start-kiosk.sh, tela em portrait 1080x1920, swap padrão. Meça no Pi: uso de RAM
-(free -m) durante 10 ciclos completos, drops de frame no crossfade (chrome://media-internals ou
-performance.getVideoPlaybackQuality()). Se houver engasgo, rode RES=720x1280 ./scripts/normalize-videos.sh
-e reavalie. Não altere a arquitetura; só parâmetros (CRF, resolução, intervalos).
+Prepare o deploy no Lenovo ThinkCentre com Windows: instalar http-server global (npm install -g http-server),
+validar scripts/serve.bat e scripts/start-kiosk.bat, configurar tela em Retrato 1080x1920 (escala 100%),
+autostart (shell:startup ou Agendador de Tarefas) e desativar suspensão de tela/energia e notificações
+conforme docs/deploy-windows.md. Rode os vídeos em 1080x1920 nativo (sem fallback 720p) e valide 10 ciclos
+completos no Chrome --kiosk. Não altere a arquitetura web (§1 a §7).
 ```
-**Aceite:** RAM livre > 150 MB e swap sem crescimento em 10 ciclos; crossfade sem travar; toque responde < 150 ms; boot automático até `IDLE` sem intervenção.
+**Aceite:** vídeos em 1080×1920 nativo sem engasgo nem frame preto em 10 ciclos; toque responde < 150 ms; sem suspensão de tela nem popups/notificações; boot automático até `IDLE` sem intervenção.
 
 ### Fase 6 — QA final e endurecimento
 **Prompt:**
@@ -848,7 +877,7 @@ teste que dispara cliques via console, fora do bundle de produção) verificando
 - [ ] Estoque persiste a reload; 3 produtos zerados → tela de encerramento sem botão.
 - [ ] Instância única via `navigator.locks`.
 - [ ] Sem zoom/gestos indesejados (`touch-action: manipulation`, `--disable-pinch`).
-- [ ] RAM estável no Pi 3B após 2 h.
+- [ ] Estabilidade em 2 h no ThinkCentre (Windows, 1080×1920 nativo, sem suspensão ou notificações).
 
 ## 12. Fora de escopo (anti-overengineering)
 Sem frameworks, bundlers, TypeScript, event bus, service workers, backend de estoque, painel admin ou analytics. Se alguma dessas coisas parecer necessária, é uma **v3**.
