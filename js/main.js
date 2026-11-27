@@ -3,6 +3,7 @@ import { createFsm } from './fsm.js';
 import { createBoard } from './board.js';
 import { createStock } from './stock.js';
 import { createVideoStage } from './video-stage.js';
+import { createConfetti } from './confetti.js';
 import { audio } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
@@ -35,7 +36,8 @@ async function boot() {
   };
 
   const board = createBoard($('grid'), bcfg.cells);
-  const fsm = createFsm({ manifest, stock: createStock(products), video, board, audio, ui });
+  const confetti = createConfetti($('confetti'), $('panel'));
+  const fsm = createFsm({ manifest, stock: createStock(products), video, board, audio, ui, confetti });
   $('grid').addEventListener('pointerup', audio.unlock, { once: true });
   fsm.start();
 }

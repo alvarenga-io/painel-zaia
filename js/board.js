@@ -70,6 +70,7 @@ export function createBoard(grid, count) {
     cell.style.setProperty('--prize', prize.color);
     cells.forEach((c, k) => c.classList.toggle('dim', k !== i));
     cell.classList.add('revealed');
+    return cell;
   }
 
   return { reset, startBlink, stopBlink, enablePick, disablePick, reveal };

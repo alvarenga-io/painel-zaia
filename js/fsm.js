@@ -16,7 +16,7 @@ const TRANSITIONS = {
   [S.OUT]:           {},
 };
 
-export function createFsm({ manifest, stock, video, board, audio, ui }) {
+export function createFsm({ manifest, stock, video, board, audio, ui, confetti }) {
   const { timing, texts } = manifest;
   let state = null;
   let cleanup = null;
@@ -38,7 +38,7 @@ export function createFsm({ manifest, stock, video, board, audio, ui }) {
 
     [S.AWAITING_PICK]() {
       video.showIdle();
-      board.enablePick((i) => send('PICK', i));
+      board.enablePick((i) => { audio.click(); send('PICK', i); });
       ui.set(texts.pick, texts.btnPick, false);
       const t = setTimeout(() => send('TIMEOUT'), timing.pickTimeoutMs);
       return () => { clearTimeout(t); board.disablePick(); };
@@ -47,11 +47,12 @@ export function createFsm({ manifest, stock, video, board, audio, ui }) {
     [S.REVEALED](index) {
       const prize = stock.draw();               // commit atômico síncrono
       if (!prize) { queueMicrotask(() => send('TIMEOUT')); return; } // defesa
-      board.reveal(index, prize);
+      const cellEl = board.reveal(index, prize);
       audio.fanfare();
+      confetti?.burst(cellEl);
       ui.set(texts.won.replace('{name}', prize.name), texts.btnNew, true);
       const t = setTimeout(() => send('TIMEOUT'), timing.revealResetMs);
-      return () => clearTimeout(t);
+      return () => { clearTimeout(t); confetti?.stop(); };
     },
 
     [S.OUT]() {
@@ -78,8 +79,8 @@ export function createFsm({ manifest, stock, video, board, audio, ui }) {
 
   // Botão principal: um único handler, evento depende do estado.
   ui.onButton(() => {
-    if (state === S.IDLE) send('SHUFFLE');
-    else if (state === S.REVEALED) send('RESET');
+    if (state === S.IDLE) { audio.click(); send('SHUFFLE'); }
+    else if (state === S.REVEALED) { audio.click(); send('RESET'); }
   });
 
   return { start: () => go(S.IDLE), send, get state() { return state; } };
