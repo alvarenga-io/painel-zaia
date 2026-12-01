@@ -2,7 +2,7 @@
   "version": 2,
   "videos": {
     "idle":     { "src": "assets/video/idle.mp4",     "loop": true,  "audio": false },
-    "cheering": { "src": "assets/video/cheering.mp4", "loop": false, "audio": true, "durationMs": 5870 }
+    "cheering": { "src": "assets/video/cheering.mp4", "loop": false, "audio": false, "durationMs": 5870 }
   },
   "products": [
     { "id": "a", "name": "Caneta", "icon": "assets/icons/brinde-a.svg", "color": "#e63946", "stock": 20 },
