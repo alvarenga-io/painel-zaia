@@ -2,12 +2,15 @@
 export function createVideoStage(idleEl, cheerEl, fadeMs) {
   let timer = 0;
 
-  async function playCheering() {
+  function playCheering(onEnded) {
     clearTimeout(timer);
     cheerEl.currentTime = 0;
-    try { await cheerEl.play(); } catch {}
+    const handleEnd = () => onEnded?.();
+    if (onEnded) cheerEl.addEventListener('ended', handleEnd, { once: true });
+    cheerEl.play().catch(() => {});
     cheerEl.classList.add('on');                       // fade-in (opacity)
     timer = setTimeout(() => idleEl.pause(), fadeMs + 50); // só 1 decoder em regime
+    return () => cheerEl.removeEventListener('ended', handleEnd);
   }
 
   async function showIdle() {

@@ -2,7 +2,7 @@
   "version": 2,
   "videos": {
     "idle":     { "src": "assets/video/idle.mp4",     "loop": true,  "audio": false },
-    "cheering": { "src": "assets/video/cheering.mp4", "loop": false, "audio": true, "durationMs": 5000 }
+    "cheering": { "src": "assets/video/cheering.mp4", "loop": false, "audio": true, "durationMs": 5870 }
   },
   "products": [
     { "id": "a", "name": "Caneta", "icon": "assets/icons/brinde-a.svg", "color": "#e63946", "stock": 20 },
@@ -11,7 +11,7 @@
   ],
   "board": { "cells": 6, "columns": 2, "rows": 3 },
   "timing": {
-    "shuffleMs": 5000,
+    "shuffleMs": 5870,
     "blinkIntervalMs": 180,
     "crossfadeMs": 400,
     "pickTimeoutMs": 45000,

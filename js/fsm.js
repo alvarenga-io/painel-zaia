@@ -29,11 +29,15 @@ export function createFsm({ manifest, stock, video, board, audio, ui, confetti }
     },
 
     [S.SHUFFLING]() {
-      video.playCheering();
+      const cancelVideoEnd = video.playCheering(() => send('SHUFFLE_DONE'));
       board.startBlink(timing.blinkIntervalMs, audio.tick);
       ui.set(texts.shuffling, texts.btnShuffling, false);
-      const t = setTimeout(() => send('SHUFFLE_DONE'), timing.shuffleMs);
-      return () => { clearTimeout(t); board.stopBlink(); };
+      const t = setTimeout(() => send('SHUFFLE_DONE'), timing.shuffleMs + 1500);
+      return () => {
+        cancelVideoEnd?.();
+        clearTimeout(t);
+        board.stopBlink();
+      };
     },
 
     [S.AWAITING_PICK]() {

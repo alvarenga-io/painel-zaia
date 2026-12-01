@@ -27,10 +27,10 @@ V_OPTS=(-c:v libx264 -profile:v high -level 4.0 -pix_fmt yuv420p
 # idle: sem áudio, ~8 s, loop
 ffmpeg -y -i "$IDLE_SRC" -vf "$VF" "${V_OPTS[@]}" -an -t 8 "$OUT/idle.mp4"
 
-# cheering: com áudio, exatamente 5.0 s (= manifest.timing.shuffleMs)
+# cheering: com áudio, preserva duração integral do vídeo de origem
 ffmpeg -y -i "$CHEER_SRC" -vf "$VF" "${V_OPTS[@]}" \
        -c:a aac -b:a 128k -ar 44100 -ac 2 -af "loudnorm=I=-16:TP=-1.5:LRA=11,apad" \
-       -t 5 "$OUT/cheering.mp4"
+       -shortest "$OUT/cheering.mp4"
 
 echo "--- Verificação ---"
 for f in idle cheering; do
