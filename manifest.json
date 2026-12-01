@@ -21,7 +21,7 @@
   "texts": {
     "title": "Escolha uma casa",
     "idle": "Pressione Embaralhar para começar.",
-    "shuffling": "As casas estão piscando. Boa sorte!",
+    "shuffling": "Embaralhando os brindes. Boa sorte!",
     "pick": "Agora toque em uma casa para revelar seu brinde.",
     "won": "Você ganhou: {name}!",
     "soldOut": "Brindes esgotados. Obrigado por participar!",
